@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="fa" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Docwar • Skin histology</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:720px;padding:4vh 16px;background:#f2f6f5;color:#142f39;font:16px/1.85 Tahoma,Arial,sans-serif}
+header,nav,footer{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+header{margin-bottom:24px;font:bold 22px Arial;letter-spacing:1px}header b{background:#f6be45;border-radius:12px;padding:7px 10px;margin-right:8px}
+main{background:white;border:1px solid #dce6e6;padding:clamp(18px,5vw,38px);border-radius:24px;box-shadow:0 16px 40px #183b4210}
+nav,footer,small{font-size:14px;color:#46616a}progress{width:100%;accent-color:#088679;height:10px;margin:12px 0}
+h1{font-size:clamp(19px,4vw,24px);line-height:1.85;margin:10px 0 22px}
+button{cursor:pointer;border:1px solid #cbdadc;border-radius:13px;color:inherit;background:white;padding:10px 16px;font:inherit}
+header button{font:15px Tahoma}section button{display:block;text-align:start;width:100%;margin:10px 0}
+button:enabled:hover{border-color:#008879;background:#edf9f6}button:disabled{cursor:default;opacity:1}
+i{font: bold 14px Arial;display:inline-block;background:#eef3f5;border-radius:9px;text-align:center;padding:8px;width:34px;margin-inline-end:12px}
+.good{background:#dcf8eb;border-color:#18886b}.bad{background:#ffefeb;border-color:#cc6548}
+article{padding:15px;background:#f2f6f5;border-radius:12px;margin:18px 0}#next,#retry{background:#113c44;color:white;width:100%;margin-top:10px}
+footer{margin-top:15px}a{color:#00695d}#due{font-size:14px;margin-top:12px}
+</style>
+<header dir="ltr"><span><b>D</b>DOCWAR</span><button id="lang">English</button></header>
+<main><nav><strong id="topic"></strong><span id="count"></span></nav><progress id="bar"></progress>
+<h1 id="promptText"></h1><section></section><div aria-live="polite" id="feedback"></div><button id="next" hidden></button><button id="retry" hidden></button></main>
+<footer><span id="note"></span><a href="https://openstax.org/books/anatomy-and-physiology-2e/pages/5-1-layers-of-the-skin" target="_blank" rel="noopener">OpenStax · § 5.1 ↗</a></footer>
+<button id="due"></button>
+<script>
+// Each row contains a stable ID, zero-based key, Persian and English versions.
+// Each translation contains a prompt, four choices and a teaching note.
+const bank=[
+['palm',2,
+['در نمونهٔ پوست کف دست، بین لایهٔ دانه‌دار و شاخی نوار شفافی می‌بینی. اسم این نوار چیه؟','بازال','خاردار','شفاف (لوسیدوم)','درم پاپیلری','این نوار از سلول‌های مرده و تخت ساخته شده و از نشانه‌های پوست ضخیم کف دست و پاست.'],
+['A palm biopsy shows a translucent band between the granular and cornified layers. Which layer is it?','Basale','Spinosum','Lucidum','Papillary dermis','This band of flattened dead cells is characteristic of thick skin on the palms and soles.']],
+['vessel',1,
+['در یک برش سالم پوست، درست زیر اپیدرم یک حلقهٔ مویرگی می‌بینی. این مویرگ کجاست؟','لایهٔ شاخی','درم پاپیلری','لایهٔ بازال','لایهٔ دانه‌دار','اپیدرم رگ نداره. حلقه‌های مویرگی توی برجستگی‌های سطحی درم به اپیدرم نزدیک می‌شن.'],
+['A capillary loop lies just beneath the epidermis in a normal skin section. Where is it?','Stratum corneum','Papillary dermis','Stratum basale','Stratum granulosum','The epidermis has no vessels. Capillary loops approach it in the dermal papillae.']],
+['renew',0,
+['برای دیدن سلول‌هایی که کراتینوسیت‌های جدید تولید می‌کنن، کدوم لایهٔ اپیدرم رو بررسی می‌کنی؟','بازال','شفاف','شاخی','دانه‌دار','سلول‌های بازال تقسیم می‌شن. کراتینوسیت‌های تازه به‌تدریج به سطح پوست می‌رسن.'],
+['Where would you look for epidermal stem cells that produce new keratinocytes?','Basale','Lucidum','Corneum','Granulosum','Basal cells divide. New keratinocytes gradually move toward the surface.']],
+['pigment',3,
+['بعد از آفتاب گرفتن، کدوم سلول اپیدرم رنگ‌دانهٔ ملانین می‌سازه؟','مرکل','کراتینوسیت','لانگرهانس','ملانوسیت','ملانوسیت‌ها ملانین رو می‌سازن و به کراتینوسیت‌های اطراف منتقل می‌کنن.'],
+['Which epidermal cell makes melanin after sun exposure?','Merkel cell','Keratinocyte','Langerhans cell','Melanocyte','Melanocytes make melanin and transfer pigment to nearby keratinocytes.']],
+['matrix',1,
+['وقتی در درم رشته‌های کلاژن و الاستین می‌بینی، بیشتر به فعالیت کدوم سلول فکر می‌کنی؟','ملانوسیت','فیبروبلاست','مرکل','کراتینوسیت','فیبروبلاست‌ها این رشته‌ها رو می‌سازن. کلاژن به پوست استحکام می‌ده و الاستین کمک می‌کنه بعد از کشیده شدن به شکل قبلی برگرده.'],
+['Which cell produces the collagen and elastic fibers seen in the dermis?','Melanocyte','Fibroblast','Merkel cell','Keratinocyte','Fibroblasts produce these fibers. Collagen provides strength and elastin helps skin recoil.']]
+];
+const el=id=>document.getElementById(id), options=document.querySelector('section');
+let en=0, queue=bank, picks=[], pos=0, memory={}, saved=true;
+const t=(fa,eng)=>en?eng:fa, num=n=>n.toLocaleString(t('fa-IR','en-US'));
+const key='docwar.skin.v1';
+try{memory=JSON.parse(localStorage.getItem(key)||'{}')||{}}catch{saved=false}
+function pending(){return bank.filter(([id])=>!(memory[id]?.at>Date.now()))}
+function choose(n){
+ if(pos!==picks.length||pos>=queue.length)return;
+ const [id,correct]=queue[pos], ok=n===correct;
+ picks.push(n);
+ const streak=ok?(memory[id]?.streak||0)+1:0;
+ const minutes=streak?[1,3,7,14,30][Math.min(4,streak-1)]*1440:10;
+ memory[id]={streak,at:Date.now()+minutes*60000};
+ try{localStorage.setItem(key,JSON.stringify(memory))}catch{saved=false}
+ render();
+}
+function start(list){queue=list;pos=0;picks=[];render()}
+function updateDue(){
+ const size=pending().length;
+ el('due').textContent=t('مرور آماده','Due for review')+' · '+num(size);
+ el('due').disabled=!size||!!picks.length&&pos<queue.length;
+}
+function render(){
+ document.documentElement.dir=t('rtl','ltr');document.documentElement.lang=t('fa','en');
+ el('lang').textContent=t('English','فارسی');
+ el('topic').textContent=t('بافت‌شناسی  /  پوست','Histology  /  Skin');
+ el('note').textContent=saved?t('تمرین آموزشی • ذخیره در همین مرورگر','Study only • Saved in this browser'):t('ذخیره‌سازی در دسترس نیست','Storage unavailable');
+ const total=queue.length, end=pos===total, n=picks[pos], answered=n!==undefined;
+ el('bar').max=total;el('bar').value=picks.length;
+ el('count').textContent=end?t('نتیجه','Results'):t('سؤال ','Question ')+num(pos+1)+t(' از ',' of ')+num(total);
+ options.replaceChildren();el('feedback').replaceChildren();
+ const next=el('next'),retry=el('retry');
+ next.hidden=!answered&&!end;retry.hidden=true;updateDue();
+ if(end){
+  const wrong=queue.filter((row,j)=>row[1]!==picks[j]);
+  el('promptText').textContent=num(total-wrong.length)+t(' پاسخ درست از ',' correct out of ')+num(total);
+  el('feedback').textContent=t('مرور پاسخ اشتباه بعد از ۱۰ دقیقه و اولین پاسخ درست بعد از یک روز آماده می‌شه.','Missed items return in 10 minutes. First correct answers return tomorrow.');
+  retry.hidden=!wrong.length;retry.textContent=t('تمرین دوبارهٔ اشتباه‌ها','Retry missed questions');retry.onclick=()=>start(wrong);
+  next.textContent=t('آزمون کامل از اول','Restart full quiz');next.onclick=()=>start(bank);return;
+ }
+ const row=queue[pos], data=row[2+en], correct=row[1];
+ el('promptText').textContent=data[0];
+ data.slice(1,5).forEach((label,j)=>{
+  const b=document.createElement('button'),mark=document.createElement('i');
+  mark.textContent=num(j+1);b.append(mark,label);b.disabled=answered;
+  if(answered&&(j===correct||j===n)){b.className=j===correct?'good':'bad';mark.textContent=j===correct?'✓':'✗'}
+  b.onclick=()=>choose(j);options.append(b);
+ });
+ if(answered){
+  const a=document.createElement('article'),title=document.createElement('strong');
+  title.textContent=n===correct?t('درست گفتی!','Correct!'):t('پاسخ درست • ','Answer • ')+data[correct+1];
+  a.append(title,document.createElement('br'),data[5]);el('feedback').append(a);
+  next.textContent=pos+1===total?t('دیدن نتیجه','See results'):t('سؤال بعدی','Next question');
+  next.onclick=()=>{pos++;render()};
+ }
+}
+el('lang').onclick=()=>{en=1-en;render()};
+el('due').onclick=()=>{const list=pending();if(list.length)start(list)};
+setInterval(updateDue,15000);render();
+</script></html>
